@@ -24,7 +24,7 @@ import { FormsModule } from '@angular/forms';
             </p>
 
             <div class="contact-cards">
-              <a href="mailto:bhavyasree3487@gmail.com" class="contact-card">
+              <a href="https://mail.google.com/mail/?view=cm&to=bhavyasree3487@gmail.com" target="_blank" rel="noopener" class="contact-card">
                 <div class="card-icon email-icon">
                   <i class="fas fa-envelope"></i>
                 </div>
@@ -104,9 +104,18 @@ import { FormsModule } from '@angular/forms';
                             [(ngModel)]="formData.message" required></textarea>
                 </div>
               </div>
-              <button type="submit" class="btn btn-primary submit-btn">
-                <i class="fas fa-paper-plane"></i> Send Message
-              </button>
+              <div class="form-buttons">
+                <button type="submit" class="btn btn-primary submit-btn">
+                  <i class="fas fa-paper-plane"></i> Send via Email
+                </button>
+                <button type="button" class="btn btn-whatsapp submit-btn" (click)="sendWhatsApp()">
+                  <i class="fab fa-whatsapp"></i> Send via WhatsApp
+                </button>
+              </div>
+              <div class="form-status" *ngIf="statusMessage" [class.success]="isSuccess" [class.error]="!isSuccess">
+                <i [class]="isSuccess ? 'fas fa-check-circle' : 'fas fa-exclamation-circle'"></i>
+                {{ statusMessage }}
+              </div>
             </form>
           </div>
         </div>
@@ -317,6 +326,49 @@ import { FormsModule } from '@angular/forms';
         padding: 16px;
         font-size: 16px;
       }
+
+      .form-buttons {
+        display: flex;
+        gap: 12px;
+
+        .submit-btn {
+          flex: 1;
+        }
+      }
+
+      .btn-whatsapp {
+        background: linear-gradient(135deg, #25d366, #128c7e);
+        color: white;
+        border: none;
+        box-shadow: 0 4px 20px rgba(37, 211, 102, 0.2);
+
+        &:hover {
+          transform: translateY(-3px);
+          box-shadow: 0 8px 30px rgba(37, 211, 102, 0.3);
+        }
+      }
+
+      .form-status {
+        margin-top: 16px;
+        padding: 12px 16px;
+        border-radius: 10px;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+
+        &.success {
+          background: rgba(37, 211, 102, 0.1);
+          color: #25d366;
+          border: 1px solid rgba(37, 211, 102, 0.3);
+        }
+
+        &.error {
+          background: rgba(255, 107, 107, 0.1);
+          color: #ff6b6b;
+          border: 1px solid rgba(255, 107, 107, 0.3);
+        }
+      }
     }
 
     @media (max-width: 768px) {
@@ -334,10 +386,67 @@ export class ContactComponent {
     message: ''
   };
 
+  statusMessage = '';
+  isSuccess = false;
+  isSending = false;
+
   onSubmit(): void {
-    const mailtoLink = `mailto:bhavyasree3487@gmail.com?subject=${encodeURIComponent(this.formData.subject)}&body=${encodeURIComponent(
-      `Name: ${this.formData.name}\nEmail: ${this.formData.email}\n\n${this.formData.message}`
-    )}`;
-    window.open(mailtoLink);
+    if (!this.formData.name || !this.formData.email || !this.formData.message) {
+      this.statusMessage = 'Please fill in all required fields.';
+      this.isSuccess = false;
+      return;
+    }
+
+    this.isSending = true;
+    this.statusMessage = '';
+
+    // EmailJS integration
+    const serviceId = 'service_bhavya';    // Replace with your EmailJS Service ID
+    const templateId = 'template_contact'; // Replace with your EmailJS Template ID
+    const publicKey = 'YOUR_PUBLIC_KEY';   // Replace with your EmailJS Public Key
+
+    const templateParams = {
+      from_name: this.formData.name,
+      from_email: this.formData.email,
+      subject: this.formData.subject,
+      message: this.formData.message
+    };
+
+    // Using EmailJS REST API directly (no SDK needed)
+    fetch('https://api.emailjs.com/api/v1.0/email/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        service_id: serviceId,
+        template_id: templateId,
+        user_id: publicKey,
+        template_params: templateParams
+      })
+    })
+    .then((response) => {
+      if (response.ok) {
+        this.statusMessage = 'Message sent successfully! I\'ll get back to you soon.';
+        this.isSuccess = true;
+        this.formData = { name: '', email: '', subject: '', message: '' };
+      } else {
+        this.statusMessage = 'Failed to send. Try WhatsApp or email me directly.';
+        this.isSuccess = false;
+      }
+      this.isSending = false;
+    })
+    .catch(() => {
+      this.statusMessage = 'Failed to send. Try WhatsApp or email me directly.';
+      this.isSuccess = false;
+      this.isSending = false;
+    });
+  }
+
+  sendWhatsApp(): void {
+    const message = `Hi Bhavya! I'm ${this.formData.name || 'someone interested'}.\n\n` +
+      (this.formData.subject ? `Subject: ${this.formData.subject}\n\n` : '') +
+      (this.formData.message || 'I would like to connect with you!');
+
+    const whatsappUrl = `https://wa.me/918688414247?text=${encodeURIComponent(message)}`;
+    window.open(whatsappUrl, '_blank');
   }
 }

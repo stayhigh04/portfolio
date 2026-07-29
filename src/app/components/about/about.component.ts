@@ -93,7 +93,7 @@ import { CommonModule } from '@angular/common';
               </div>
             </div>
 
-            <a href="#contact" class="btn btn-primary">
+            <a href="assets/Bhavya_sree_resume.pdf" download class="btn btn-primary">
               <i class="fas fa-download"></i> Download Resume
             </a>
           </div>
